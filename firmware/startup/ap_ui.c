@@ -1318,9 +1318,9 @@ static void usb_session(void)
     s_pump_block = 0;
     s_usb_rd = s_usb_wr = 0;
 #ifdef BOARD_AP30
-    sd_probe();                  /* host may have written: re-read the FAT */
 #if AP_ISD_PROBE
-    /* The PC may have written to the internal volume too. The part stays
+    /* Before sd_probe(), which writes to "/Internal": the PC may have written
+     * to the internal volume, so nothing may use its old FAT state. The part stays
      * initialised (a second init is not needed and was never tested): only
      * read its FAT again. */
     if (s_isd_mbr) {
@@ -1329,6 +1329,7 @@ static void usb_session(void)
         log_printf("isd: remount %d %s", m, fs_target_name(0));
     }
 #endif
+    sd_probe();                  /* host may have written: re-read the FAT */
     was_apx = apx_ok();
 #else
     fs_target_mount(0, "Internal", emmc_read, s_user);   /* host may have written */
