@@ -568,6 +568,15 @@ function Invoke-SdCard {
         $dir = "$drive\$name"
         if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory $dir | Out-Null; Say "  created $name folder" }
     }
+    # An internal storage that already holds Aerogel's files is what the player
+    # starts from: left on the old version it would hide the card just set up.
+    foreach ($v in @(Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveType -eq 'Removable' -and $_.DriveLetter -and $_.Size -gt 0 -and $_.Size -lt $INTERNAL_MAX })) {
+        $other = "$($v.DriveLetter):"
+        if ($other -ne $drive -and (Test-Path -LiteralPath "$other\.rechord\aerogel.apx")) {
+            Say "Updating Aerogel's files on the internal storage ($other) too:"
+            Copy-Rechord $other
+        }
+    }
     Good "SD card ready. Put your music anywhere on the card (Music\ is a good place),"
     Good "M3U playlists in Playlists\ and Game Boy games in Games\."
     Good "Eject the card (or unplug the player): the library updates by itself."
