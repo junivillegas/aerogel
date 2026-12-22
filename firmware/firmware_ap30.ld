@@ -171,18 +171,8 @@ SECTIONS
                      .text.theme_opts_decode .text.theme_opts_encode_entry
                      .text.theme_opt_set .text.theme_opts_values
                      .text.theme_opts_apply)
-        /* Theme options: read by pkg_apply (above) through the provider, and
-           edited on a screen that theme_options_open() pushes only when
-           aerogel.apx is loaded. */
-        *settings_screen.o(.text.theme_options_provider .text.theme_options_on_enter
-                           .text.theme_options_draw .text.theme_options_handle_event
-                           .text.cycle_theme_option* .text.build_opt_items
-                           .text.opt_label .text.opt_value*
-                           .text.settings_screen_theme_option_save
-                           .text.settings_screen_theme_option_apply
-                           .rodata.theme_options_draw* .rodata.theme_options_on_enter*
-                           .rodata.theme_options_handle_event*
-                           .rodata.settings_screen_theme_option*)
+        /* The theme options screen (settings_screen.o) is back in FW_CODE: room
+           there since the Core B image left the flashed image. */
         . = ALIGN(4);
         _apx_load_end = .;
     } > FW_EXT
