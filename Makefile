@@ -214,7 +214,6 @@ $(AP_OVERLAY_ELF): firmware/overlay/overlay_demo.c firmware/overlay/overlay_demo
 	@$(MKDIR_P) $(AP_OVERLAY_DIR)
 	$(CC) -mcpu=cortex-m3 -mthumb -Os -ffreestanding -nostdlib \
 	    -ffunction-sections -fdata-sections \
-	    $(if $(filter ap30,$(BOARD)),-Xlinker --defsym=OVERLAY_BASE=0x03088000) \
 	    -T firmware/overlay/overlay_demo.ld \
 	    firmware/overlay/overlay_demo.c -o $@
 
