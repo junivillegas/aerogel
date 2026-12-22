@@ -219,7 +219,8 @@ static void player_screen_draw_ap30(void)
 
     display_fill_rect(0, 0, DISPLAY_W - 1, THEME_TITLE_H - 1,
                       THEME_COLOR_TITLE_BG);
-    display_draw_text(THEME_PAD, THEME_TITLE_TEXT_Y + THEME_TEXT_YOFF,
+    display_draw_text(THEME_TITLE_X("Now playing"),
+                      THEME_TITLE_TEXT_Y + THEME_TEXT_YOFF,
                       "Now playing", THEME_COLOR_ACCENT, THEME_COLOR_TITLE_BG);
     display_fill_rect(0, THEME_TITLE_H - 1, DISPLAY_W - 1, THEME_TITLE_H - 1,
                       THEME_COLOR_FG);
@@ -342,7 +343,8 @@ static void player_screen_draw(void)
     /* title bar */
     display_fill_rect(0, 0, DISPLAY_W - 1, THEME_TITLE_H - 1,
                       THEME_COLOR_TITLE_BG);
-    display_draw_text(THEME_PAD, THEME_TITLE_TEXT_Y + THEME_TEXT_YOFF,
+    display_draw_text(THEME_TITLE_X("Now playing"),
+                      THEME_TITLE_TEXT_Y + THEME_TEXT_YOFF,
                       "Now playing", THEME_COLOR_ACCENT, THEME_COLOR_TITLE_BG);
     /* Same 1 px header rule as every list screen (BRNOMT-72). */
     display_fill_rect(0, THEME_TITLE_H - 1, DISPLAY_W - 1, THEME_TITLE_H - 1,

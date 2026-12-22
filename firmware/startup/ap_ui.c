@@ -1976,7 +1976,9 @@ static void home_icons_sync(void);
 
 static const char *home_text(void)
 {
-    return settings_screen_get()->home_list ? "List" : "Grid";
+    if (settings_screen_get()->home_list)
+        return "List";
+    return home_ap30_is_grid() ? "Grid" : "Grid (no icons)";   /* e.g. Mono */
 }
 
 static void home_toggle(void)

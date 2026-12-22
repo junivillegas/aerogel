@@ -197,10 +197,10 @@ def font8x8():
 
 
 def preview(path, themes):
-    """Mirror of home_grid_ap30.c: 270x216 panel, 22 px strip, 3x2 tiles."""
+    """Mirror of home_grid_ap30.c: 284x216 viewport, 22 px strip, 3x2 tiles."""
     from PIL import Image
 
-    font, dw, dh, sh, k = font8x8(), 270, 216, 22, 2
+    font, dw, dh, sh, k = font8x8(), 284, 216, 22, 2
     sheet = Image.new("RGB", ((dw + 10) * len(themes) * k, dh * k), (40, 40, 40))
     for n, (name, colors) in enumerate(themes):
         bg, surface, text, dim, accent, _d, _s = colors
@@ -222,16 +222,14 @@ def preview(path, themes):
                             px[x + c, y + r] = rgb(fg)
                 x += 8
 
-        txt(10, 5, "Aerogel", accent)
-        txt(dw - 10 - 8 * 6, 5, "Vol 20", dim)
+        txt(30, 5, "Aerogel", accent)
+        txt(dw - 30 - 8 * 6, 5, "Vol 20", dim)
         fill(0, sh - 2, dw - 1, sh - 2, dim)
         tw, th = dw // 3, (dh - sh) // 2
         for i in range(COUNT):
             x0, y0, sel = (i % 3) * tw, sh + (i // 3) * th, i == 0
-            tbg = surface
-            if sel:
-                fill(x0 + 1, y0 + 1, x0 + tw - 2, y0 + th - 2, accent)
-            fill(x0 + 3, y0 + 3, x0 + tw - 4, y0 + th - 4, tbg)
+            tbg = surface if sel else bg
+            fill(x0 + 1, y0 + 1, x0 + tw - 2, y0 + th - 2, tbg)
             ix, iy = x0 + (tw - 64) // 2, y0 + 8
             for y in range(H):
                 for x in range(W):

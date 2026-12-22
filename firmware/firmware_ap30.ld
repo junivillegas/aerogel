@@ -97,6 +97,11 @@ MEMORY
        ours; the linker now refuses to lay .bss into it. */
     FW_RAM  (rwx) : ORIGIN = 0x03004000, LENGTH = 0x0003D400   /* to 0x03041400 */
 
+    /* RAM_HI: 96 KiB above the code window, probed free at run time on an
+       AP30 (v1.8.3). The stock loader runs from here during boot, so nothing
+       is loaded or zeroed here: only data first written after boot. */
+    RAM_HI  (rw)  : ORIGIN = 0x03088000, LENGTH = 0x00018000   /* to 0x030A0000 */
+
     /* FW_EXT: the top 31 KiB of AP RAM runs aerogel.apx, code loaded from the
        SD card at mount (startup/apx.c). Not part of the flashed image.
        (16 KiB from 0x03046000 until the Bluetooth stack moved in; 31 KiB
@@ -194,6 +199,11 @@ SECTIONS
         _apx_bss_end = .;
     } > FW_EXT
     ASSERT(_apx_start == 0x03041400, "aerogel.apx must start at APX_BASE")
+
+    .ram_hi (NOLOAD) :
+    {
+        *(.ram_hi*)
+    } > RAM_HI
 
     .text : ALIGN(4)   /* not ".text ALIGN(4) :": that would take '.' from .text2 */
     {

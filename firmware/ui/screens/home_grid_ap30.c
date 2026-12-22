@@ -41,12 +41,12 @@ void home_grid_draw(const uint8_t *set, int cursor, const char *const *label,
     for (i = 0; i < HOME_ICONS_COUNT; i++) {
         int x = (i % 3) * tw, y = top + (i / 3) * th;
         int sel = (i == cursor);
-        uint16_t bg = THEME_COLOR_SELECT_BG;     /* every tile is a card */
+        /* The selected tile is a filled card, not an outline: the rounded
+         * glass cuts a corner tile, and a cut fill reads better than a cut
+         * line. */
+        uint16_t bg = sel ? THEME_COLOR_SELECT_BG : THEME_COLOR_BG;
 
-        if (sel)
-            display_fill_rect(x + 1, y + 1, x + tw - 2, y + th - 2,
-                              THEME_COLOR_ACCENT);
-        display_fill_rect(x + 3, y + 3, x + tw - 4, y + th - 4, bg);
+        display_fill_rect(x + 1, y + 1, x + tw - 2, y + th - 2, bg);
         icon2x(set, i, x + (tw - ICON_PX) / 2, y + 8, bg);
         display_draw_text(x + (tw - THEME_TEXT_W(font_cells(label[i]))) / 2,
                           y + 78, label[i],

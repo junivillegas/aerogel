@@ -21,7 +21,15 @@
 #endif
 
 /* 4-byte aligned: the card reads/writes it in whole sectors (ARTCACHE). */
+#ifdef BOARD_AP30
+/* 25 KB out of the main RAM, which the larger framebuffer needs: this lives
+ * in the RAM above the code window (firmware_ap30.ld RAM_HI). Not zeroed at
+ * reset; s_ok says when it holds a picture. */
+static uint16_t s_img[ART_EMBED_SIDE * ART_EMBED_SIDE]
+    __attribute__((aligned(4), section(".ram_hi")));
+#else
 static uint16_t s_img[ART_EMBED_SIDE * ART_EMBED_SIDE] __attribute__((aligned(4)));
+#endif
 static int s_ok;
 
 typedef struct {

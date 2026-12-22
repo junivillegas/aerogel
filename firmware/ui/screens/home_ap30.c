@@ -92,12 +92,12 @@ static void home_draw(void)
 
     display_clear(THEME_COLOR_BG);
 
-    display_draw_text(10, 5, PRODUCT_NAME, THEME_COLOR_ACCENT, THEME_COLOR_BG);
+    display_draw_text(THEME_TITLE_INSET, 5, PRODUCT_NAME, THEME_COLOR_ACCENT, THEME_COLOR_BG);
     if (s_act.status) {
         const char *st = s_act.status();
 
         if (st && st[0]) {
-            int tx = DISPLAY_W - 10 - THEME_TEXT_W(font_cells(st));
+            int tx = DISPLAY_W - THEME_TITLE_INSET - THEME_TEXT_W(font_cells(st));
 
             display_draw_text(tx, 5, st, THEME_COLOR_DIM, THEME_COLOR_BG);
         }

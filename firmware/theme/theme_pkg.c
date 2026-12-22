@@ -86,8 +86,15 @@ void theme_layout_defaults(theme_layout_t *l)
     l->home = THEME_HOME_MENU;
     l->home_nav = THEME_NAV_VERTICAL;
     l->input = THEME_INPUT_ENGINE;
+#ifdef BOARD_AP30
+    /* Rounded glass: text 12 px in and 3 px down clears the corner mask
+     * (display.c AP30_CORNER_R); pad 4 put the first title letter under it. */
+    l->pad = 12;
+    l->title_h = 20;
+#else
     l->pad = 4;
     l->title_h = 16;
+#endif
     l->item_h = 12;
     l->face_h = 0;
     l->home_bar_y = 152;
