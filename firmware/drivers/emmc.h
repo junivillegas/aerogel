@@ -29,7 +29,7 @@ int emmc_layout(uint32_t *user_start);
 #if AP_ISD_PROBE
 /* AP30 internal SD NAND, read-only test (emmc_rknanoc.c). 0 = ok. */
 int isd_init(uint32_t *sectors);
-int isd_read(uint32_t lba, void *buf);
+int isd_read(uint32_t lba, uint32_t count, void *buf);
 #endif
 uint32_t emmc_fw_sectors(void);
 int emmc_fw_write(uint32_t rel, uint32_t count, const void *buf);

@@ -383,10 +383,13 @@ static const char *index_text(void)
 static void sd_probe(void);
 
 #if AP_ISD_PROBE
-/* Read-only test of the internal SD NAND: size, then the user-volume MBR at
- * the two physical sectors seen on real units and its FAT boot sector. */
+/* Internal SD NAND, read-only: mount its user volume as "/Player" (volume 0;
+ * the card is volume 1). No writer is set, so fs_target cannot write to it. */
 static void isd_probe(void)
 {
+    /* shortcut: the user-volume MBR at the two physical sectors seen on real
+     * units (60 / 62 MiB system zone); read the zone size from the IDB when a
+     * third layout shows up. */
     static const uint32_t k_mbr[2] = { 0x84000u, 0x85000u };
     uint32_t buf[128], n = 0, i;
     const uint8_t *b = (const uint8_t *)buf;
@@ -398,27 +401,18 @@ static void isd_probe(void)
         return;
     snprintf(s_emmc, sizeof s_emmc, "%uM no vol", (unsigned)(n >> 11));
     for (i = 0; i < 2u; i++) {
-        uint32_t start, size;
-
-        if (k_mbr[i] >= n)
+        if (isd_read(k_mbr[i], 1, buf) != 0 || b[510] != 0x55 ||
+            b[511] != 0xAA || (b[0x1C2] != 0x0B && b[0x1C2] != 0x0C))
             continue;
-        r = isd_read(k_mbr[i], buf);
-        log_printf("isd: %lx rd %d sig %02x%02x type %02x", (unsigned long)k_mbr[i],
-                   r, b[510], b[511], b[0x1C2]);
-        if (r != 0 || b[510] != 0x55 || b[511] != 0xAA ||
-            (b[0x1C2] != 0x0B && b[0x1C2] != 0x0C))
+        r = fs_target_mount(0, "Player", isd_read, k_mbr[i]);
+        log_printf("isd: mbr %lx mount %d %s", (unsigned long)k_mbr[i], r,
+                   r ? "" : fs_target_type(0));
+        if (r != 0) {
+            fs_target_unmount(0);
             continue;
-        memcpy(&start, b + 0x1C6, 4);
-        memcpy(&size, b + 0x1CA, 4);
-        log_printf("isd: volume +%lu, %lu sectors", (unsigned long)start,
-                   (unsigned long)size);
-        snprintf(s_emmc, sizeof s_emmc, "%uM vol %x %uM", (unsigned)(n >> 11),
-                 (unsigned)k_mbr[i], (unsigned)(size >> 11));
-        if (k_mbr[i] + start < n) {
-            r = isd_read(k_mbr[i] + start, buf);
-            log_printf("isd: boot rd %d '%.8s' sig %02x%02x", r, (const char *)b + 3,
-                       b[510], b[511]);
         }
+        snprintf(s_emmc, sizeof s_emmc, "%uM %s read-only", (unsigned)(n >> 11),
+                 fs_target_type(0));
         break;
     }
 }
@@ -1598,7 +1592,7 @@ static void usb_choice_open(void)
  * just one, so the user does not have to pick it first; "/" (the volume
  * list) when there are several or none. AP30 has the SD card and nothing
  * else (the player needs it), so it starts there without asking. */
-#ifdef BOARD_AP30
+#if defined(BOARD_AP30) && !AP_ISD_PROBE
 static const char *files_root(void)
 {
     return "/SD";

@@ -609,13 +609,14 @@ int sd_bus_width(void)    { return s_sd_4bit ? 4 : 1; }
  * sequence as sd_try_init() on instance 0, with the EMMC clocks and pinmux
  * of emmc_init(). 1-bit bus, 24 MHz, no write command is ever sent. */
 static int s_isd_hc;
+static uint32_t s_isd_sectors;
 
 int isd_init(uint32_t *sectors)
 {
     uint32_t i, rca = 0, n;
     int v2 = 1;
 
-    *sectors = 0;
+    *sectors = s_isd_sectors = 0;
     select_mmc(0);
     clk_gate(0x19, 1);
     clk_gate(0x6C, 1);
@@ -688,15 +689,19 @@ int isd_init(uint32_t *sectors)
     if (!s_isd_hc && send_cmd(16, 512, F_RESP | F_CRC, 0))
         return -14;
     clk_gate(0x6C, 0);
-    *sectors = n;
+    *sectors = s_isd_sectors = n;
     return 0;
 }
 
-/* One physical sector; the caller checked the range against isd_init(). */
-int isd_read(uint32_t lba, void *buf)
+/* Physical sectors, bounded by the size isd_init() read from the part. */
+int isd_read(uint32_t lba, uint32_t count, void *buf)
 {
+    if (count == 0u)
+        return 0;
+    if (lba + count < lba || lba + count > s_isd_sectors)
+        return -30;
     select_mmc(0);
-    return block_read(s_isd_hc ? lba : lba << 9, 1, buf);
+    return block_read(s_isd_hc ? lba : lba << 9, count, buf);
 }
 #endif
 
