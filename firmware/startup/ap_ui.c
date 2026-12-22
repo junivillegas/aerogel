@@ -427,7 +427,7 @@ static void isd_probe(void)
     snprintf(s_emmc, sizeof s_emmc, "%uM no vol", (unsigned)(n >> 11));
     for (i = 0; i < 2u; i++) {
         if (isd_read(k_mbr[i], 1, buf) != 0 || b[510] != 0x55 ||
-            b[511] != 0xAA || (b[0x1C2] != 0x0B && b[0x1C2] != 0x0C))
+            b[511] != 0xAA || b[0x1C2] == 0)    /* any type: the mount checks */
             continue;
 #if AP_ISD_PROBE >= 2
         log_printf("isd: writes from %lx: %d", (unsigned long)k_mbr[i],
