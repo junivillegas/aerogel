@@ -357,11 +357,12 @@ static const setting_group_item_t s_playback_items[] = {
     { 0, 0, GROUP_KEY },
 };
 
-/* No Theme row: the AP30 has one look (ap_ui.c boots the built-in theme).
- * Hidden files is under System (ap_ui.c). */
+/* Theme picks a color package from /.rechord/themes (colors only: the AP30
+ * has no skin interpreter). Hidden files is under System (ap_ui.c). */
 static const setting_group_item_t s_interface_items[] = {
     { "Brightness", "brightness", GROUP_KEY },
     { "Screen off (s)", "screen_off", GROUP_KEY },
+    { "Theme", 0, GROUP_THEME },
     { 0, 0, GROUP_KEY },
 };
 #else

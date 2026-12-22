@@ -45,6 +45,7 @@ cp "$ROOT/ap30/sd/FONT12-OFL.txt" "$D/sd/.rechord/FONT12-OFL.txt"
 cp "$ROOT/ap30/sd/FONT12-HEBREW.txt" "$D/sd/.rechord/FONT12-HEBREW.txt"
 cp "$ROOT/build/ap30/aerogel.apx" "$D/sd/.rechord/aerogel.apx"
 cp "$ROOT/build/ap30/sort.ovl" "$D/sd/.rechord/sort.ovl"
+cp -r "$ROOT/ap30/sd/themes" "$D/sd/.rechord/themes"
 for c in alac aac vorbis opus mp3 gb png; do
     cp "$ROOT/build/ap30/codecs/$c.bin" "$D/sd/.rechord/codecs/"
 done

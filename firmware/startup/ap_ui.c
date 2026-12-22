@@ -2539,14 +2539,10 @@ void ap_ui_loop(void)
      * theme would boot with its defaults instead of the saved choices. */
     settings_screen_theme_options_init();
     {
-#ifdef BOARD_AP30
-        /* One look on the AP30: the built-in theme and the big-row home. A
-         * theme id left in rechord.cfg by an older build is ignored, so the
-         * home (and the short More list under it) is always there. */
-        const char *theme_id = "";
-#else
+        /* On the AP30 a theme only recolors: the build has no skin
+         * interpreter, a package that asks for one is rejected, and the
+         * big-row home stays (home_stack_sync). */
         const char *theme_id = settings_screen_get()->theme;
-#endif
 
         if (theme_pkg_boot(RECHORD_THEMES_DIR, theme_id, "mono") != 0 ||
             (theme_id[0] != '\0' &&
