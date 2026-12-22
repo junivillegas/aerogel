@@ -173,6 +173,7 @@ SECTIONS
         *art_png.o(.text* .rodata* .data*)    /* PNG cover cache; callers check apx_ok() */
         *library_cat_screen.o(.text* .rodata* .data*) /* pushed by library_screen */
         *eq_screen.o(.text* .rodata* .data*)  /* pushed by settings_screen when apx_ok() */
+        *home_grid_ap30.o(.text* .rodata* .data*) /* home_ap30 gets icons only when apx_ok() */
         . = ALIGN(4);
         _apx_load_end = .;
     } > FW_EXT
@@ -188,6 +189,7 @@ SECTIONS
         *bluetooth_screen.o(.bss* COMMON)
         *library_cat_screen.o(.bss* COMMON)
         *eq_screen.o(.bss* COMMON)
+        *home_grid_ap30.o(.bss* COMMON)
         . = ALIGN(4);
         _apx_bss_end = .;
     } > FW_EXT

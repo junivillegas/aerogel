@@ -51,4 +51,8 @@ $CC $CFLAGS -I.. -I../.. -I../../services -o .work/settings_view_tests \
 
 .work/settings_view_tests
 
+# AP30 home icon set (header-only format check)
+$CC $CFLAGS -I.. -o .work/home_icons_tests test_home_icons.c
+.work/home_icons_tests
+
 echo "ALL UI TESTS PASSED"

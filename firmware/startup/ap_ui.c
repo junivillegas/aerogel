@@ -48,6 +48,7 @@
 #ifdef BOARD_AP30
 #include "drivers/wheel_ap30.h"
 #include "ui/screens/home_ap30.h"
+#include "ui/screens/home_icons.h"
 #include "startup/game_ap.h"
 #include "startup/apx.h"
 #include "apx/x_pl.h"
@@ -1970,6 +1971,20 @@ static void lr_toggle(void)
     settings_screen_set_lr_page(!settings_screen_get()->lr_page);
 }
 
+/* Home layout: the icon grid (when the theme ships icons) or the rows. */
+static void home_icons_sync(void);
+
+static const char *home_text(void)
+{
+    return settings_screen_get()->home_list ? "List" : "Grid";
+}
+
+static void home_toggle(void)
+{
+    settings_screen_set_home_list(!settings_screen_get()->home_list);
+    home_icons_sync();
+}
+
 static void datetime_open(void)
 {
     if (!apx_ok()) {                 /* the screen lives in aerogel.apx */
@@ -1987,6 +2002,7 @@ static const menu_item_t k_sys_items[] = {
     { "Sort files",    sort_text,   sort_toggle },
     { "Battery",       batt_text,   batt_cycle },
     { "Left/Right",    lr_text,     lr_toggle },
+    { "Home",          home_text,   home_toggle },
     { "Date & time",   NULL,        datetime_open },
 #endif
 #if AP_DEBUG_TOOLS
@@ -2150,6 +2166,28 @@ static const menu_model_t k_root = { ROOT_TITLE, k_root_items,
  * is always the root, and the skin home is inserted above it only while the
  * package declares home=skin. Called at boot and after a live theme change;
  * Settings (the top screen) is never disturbed. */
+#ifdef BOARD_AP30
+/* A theme that ships icons.bin gets the grid home; any other keeps the rows.
+ * The grid code is in aerogel.apx, so no .apx means no grid. */
+static void home_icons_sync(void)
+{
+    char path[96];
+    int n = -1;
+
+    if (apx_ok() && !settings_screen_get()->home_list) {
+        snprintf(path, sizeof path, RECHORD_THEMES_DIR "/%s/icons.bin",
+                 theme_pkg_active_id());
+        n = fs_load_file(path, g_home_icons, HOME_ICONS_BYTES + 1);
+    }
+    home_ap30_set_icons(home_icons_valid(g_home_icons, n) ? g_home_icons : 0);
+}
+
+static void open_bluetooth(void)   /* grid tile; the grid implies apx_ok() */
+{
+    ui_push_screen(&bluetooth_screen);
+}
+#endif
+
 static void home_stack_sync(void)
 {
     int want = (theme_layout()->home == THEME_HOME_SKIN);
@@ -2159,6 +2197,7 @@ static void home_stack_sync(void)
      * home, and gives way to one that does. */
     int ap30_found = -1;
 
+    home_icons_sync();
     for (i = 0; i < ui_stack_depth(); i++)
         if (ui_stack_at(i) == &home_ap30_screen) {
             ap30_found = i;
@@ -2614,7 +2653,7 @@ void ap_ui_loop(void)
     {
         static const home_ap30_actions_t act = {
             open_player, open_library, open_files, open_settings, open_games,
-            vol_status,
+            open_bluetooth, vol_status,
         };
 
         home_ap30_set_actions(&act);
@@ -2801,6 +2840,7 @@ void ap_ui_loop(void)
                       top == &x_kb_screen;
 #ifdef BOARD_AP30
             if (top == &datetime_screen || top == &alpha_screen ||
+                (top == &home_ap30_screen && home_ap30_is_grid()) ||
                 (settings_screen_get()->lr_page &&
                  (top == &browser_screen || top == &library_cat_screen)))
                 raw = 1;

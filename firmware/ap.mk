@@ -122,7 +122,7 @@ AP_UI_SRCS := \
   firmware/ui/screens/controls_screen.c \
   firmware/ui/screens/bluetooth_screen.c \
   firmware/ui/screens/theme_ui.c \
-  $(if $(filter ap30,$(BOARD)),firmware/ui/screens/home_ap30.c firmware/ui/screens/vol_osd_ap30.c)
+  $(if $(filter ap30,$(BOARD)),firmware/ui/screens/home_ap30.c firmware/ui/screens/home_grid_ap30.c firmware/ui/screens/vol_osd_ap30.c)
 
 # Drivers: the TARGET panel backend + the panel init sequence tables
 # (same set as $(DRIVERS_TARGET_SRCS) in firmware/drivers/drivers.mk,

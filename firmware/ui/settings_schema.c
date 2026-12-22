@@ -196,6 +196,7 @@ void settings_view_defaults(rechord_settings_t *s)
     s->batt_show = 0;       /* battery icon and percentage */
     s->scrobble = 0;        /* no /.scrobbler.log */
     s->clock_bar = 1;       /* time in the title row once the clock is set */
+    s->home_list = 1;       /* rows; the grid is opt-in and needs a theme with icons */
     s->lr_page = 0;         /* D-pad Right opens, Left does nothing, in lists */
 }
 
@@ -326,6 +327,7 @@ void settings_view_from_store(const settings_t *in, rechord_settings_t *out)
     out->scrobble = strcmp(in->scrobble, "on") == 0;
     out->clock_bar = strcmp(in->clock, "off") != 0;
     out->lr_page = strcmp(in->lr, "page") == 0;
+    out->home_list = strcmp(in->home, "grid") != 0;
     /* ENUM-typed view fields decode the stored text through the schema's
      * option tables; screen_off / auto_off are the exception (the store keeps
      * them as plain integers, same unit) and validate by value instead. */
@@ -398,6 +400,7 @@ void settings_view_to_store(const rechord_settings_t *in, settings_t *out)
     snprintf(out->scrobble, sizeof out->scrobble, "%s", in->scrobble ? "on" : "off");
     snprintf(out->clock, sizeof out->clock, "%s", in->clock_bar ? "on" : "off");
     snprintf(out->lr, sizeof out->lr, "%s", in->lr_page ? "page" : "open");
+    snprintf(out->home, sizeof out->home, "%s", in->home_list ? "list" : "grid");
     for (int si = 0; si < SETTING_KEY_COUNT; si++) {
         const setting_schema_t *sc = &setting_schema[si];
         const int *src = (const int *)((const char *)in + sc->offset);

@@ -602,6 +602,12 @@ void settings_screen_set_lr_page(int on)
     s_settings.lr_page = on != 0;
     settings_screen_store();
 }
+
+void settings_screen_set_home_list(int on)
+{
+    s_settings.home_list = on != 0;
+    settings_screen_store();
+}
 #endif
 
 /* vol_range.h. Percent uses the volume bars' scale, rounded: -inf = 0 %,
