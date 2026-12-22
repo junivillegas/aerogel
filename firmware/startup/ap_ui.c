@@ -153,6 +153,21 @@ static unsigned s_keys_ms;           /* last SARADC key sample             */
 static int      s_key_adc = 1023;    /* last key-ladder sample             */
 static int      s_key_power;         /* last power-key sample              */
 static int      s_keys_fallback;     /* async sampler failed: poll instead */
+
+/* art_embed_abort hook: a key went down while a cover decodes. The decode
+ * holds the loop for seconds on a large JPEG; stop it so the key is handled,
+ * and look the cover up again afterwards (s_art_dirty). */
+static int s_art_abort;
+
+static int art_key_down(void)
+{
+    int adc = 0, pw = 0;
+
+    if (!s_art_abort && !s_keys_fallback && keys_scan_take(&adc, &pw) &&
+            (pw || input_map_adc(adc) != KEY_NONE))
+        s_art_abort = 1;
+    return s_art_abort;
+}
 static unsigned s_player_ms;         /* last Now Playing refresh           */
 
 /* BRNOMT-75: display-off and Hold. Short power toggles the backlight; holding
@@ -3487,9 +3502,13 @@ void ap_ui_loop(void)
             s_art_dirty = 0;
 #ifdef BOARD_AP30
             /* AP30: only the track's own embedded cover; none = no art. */
+            s_art_abort = 0;
+            art_embed_abort = art_key_down;
             if (player_get_track(&ti) != PLAYER_OK ||
                 art_embed_load(ti.path) != 0)
                 art_embed_clear();
+            if (s_art_abort)
+                s_art_dirty = 1;      /* cut short by a key: try again */
 #else
             if (player_get_track(&ti) == PLAYER_OK)
                 (void)art_pack_set_track(ti.path);

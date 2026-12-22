@@ -38,6 +38,8 @@ typedef struct {
     uint32_t left;               /* picture bytes still to hand out */
 } src_t;
 
+int (*art_embed_abort)(void);
+
 static int pic_read(void *user, uint8_t *buf, int n)
 {
     src_t *s = (src_t *)user;
@@ -45,7 +47,7 @@ static int pic_read(void *user, uint8_t *buf, int n)
     uint32_t head = s->pos & 511u;
     long got;
 
-    if (s->left == 0u)
+    if (s->left == 0u || (art_embed_abort != 0 && art_embed_abort()))
         return 0;
     if (head != 0u && want > 512u - head)
         want = 512u - head;      /* align once: the rest is multi-block */
