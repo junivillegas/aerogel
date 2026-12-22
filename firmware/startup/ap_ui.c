@@ -1135,6 +1135,20 @@ static void ui_audio_pump(void)
         bfs_poll();
 }
 
+static void home_stack_sync(void);
+
+/* Active package: the `theme=` id in rechord.cfg (empty = Mono). On the AP30
+ * a theme only recolors: the build has no skin interpreter, a package that
+ * asks for one is rejected, and the big-row home stays (home_stack_sync). */
+static void theme_saved_apply(void)
+{
+    const char *theme_id = settings_screen_get()->theme;
+
+    if (theme_pkg_boot(RECHORD_THEMES_DIR, theme_id, "mono") != 0 ||
+        (theme_id[0] != '\0' && strcmp(theme_pkg_active_id(), theme_id) != 0))
+        log_printf("theme: cfg id '%s' rejected", theme_id);
+}
+
 static void usb_session(void)
 {
 #ifdef BOARD_AP30
@@ -1152,6 +1166,9 @@ static void usb_session(void)
 #endif
     uint32_t rd = 0, wr = 0;
     int r;
+#ifdef BOARD_AP30
+    int was_apx;
+#endif
 
     usb_power_reset();
     /* An open library list holds the shared scratch region, and MSC needs it
@@ -1172,10 +1189,20 @@ static void usb_session(void)
     s_usb_rd = s_usb_wr = 0;
 #ifdef BOARD_AP30
     sd_probe();                  /* host may have written: re-read the FAT */
+    was_apx = apx_ok();
 #else
     fs_target_mount(0, "Internal", emmc_read, s_user);   /* host may have written */
 #endif
     crash_arm();                 /* the PC may have moved or removed CRASH */
+#ifdef BOARD_AP30
+    /* The PC just copied a matching aerogel.apx: the saved theme could not
+     * be read at boot (its reader lives there), so apply it now. */
+    if (!was_apx && apx_ok()) {
+        theme_saved_apply();
+        home_stack_sync();
+        ui_invalidate_all();
+    }
+#endif
     snprintf(s_usb, sizeof s_usb, "x%d r%uM w%uM", r, (unsigned)(rd >> 11), (unsigned)(wr >> 11));
     /* Session forensics: how it ended and which SCSI opcode/LUN was last on
      * the wire. When a host-side tool misbehaves (Nautilus freezing on
@@ -2581,20 +2608,10 @@ void ap_ui_loop(void)
      * provider must be installed BEFORE the package is applied, otherwise the
      * theme would boot with its defaults instead of the saved choices. */
     settings_screen_theme_options_init();
-    {
-        /* On the AP30 a theme only recolors: the build has no skin
-         * interpreter, a package that asks for one is rejected, and the
-         * big-row home stays (home_stack_sync). */
-        const char *theme_id = settings_screen_get()->theme;
-
 #ifdef BOARD_AP30
-        (void)apx_load();    /* the package reader runs from aerogel.apx */
+    (void)apx_load();        /* the package reader runs from aerogel.apx */
 #endif
-        if (theme_pkg_boot(RECHORD_THEMES_DIR, theme_id, "mono") != 0 ||
-            (theme_id[0] != '\0' &&
-             strcmp(theme_pkg_active_id(), theme_id) != 0))
-            log_printf("theme: cfg id '%s' rejected", theme_id);
-    }
+    theme_saved_apply();
     crash_boot(RC_BUILD);    /* report a fault from the last session */
     log_printf("boot: %s theme '%s' home %d nav %d skin v%d '%s'", RC_BUILD,
                theme_pkg_active_id(), theme_layout()->home,
