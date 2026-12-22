@@ -1157,6 +1157,13 @@ static void usb_storage_card(const char *title, int r, uint32_t rd, uint32_t wr)
     if (sd_sectors())
         snprintf(b, sizeof b, "%u MB, read/write", (unsigned)(sd_sectors() >> 11));
     kv(1, "SD card", sd_sectors() ? b : "no card");
+#if AP_ISD_PROBE
+    if (s_isd_mbr) {
+        snprintf(b, sizeof b, "%u MB, %s", (unsigned)((s_isd_n - s_isd_mbr) >> 11),
+                 AP_ISD_PROBE >= 2 ? "read/write" : "read-only");
+        kv(2, "Internal", b);
+    }
+#endif
 #else
     snprintf(b, sizeof b, "%u MB, read/write",
              (unsigned)((emmc_sectors() - s_user) >> 11));
