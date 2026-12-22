@@ -385,6 +385,8 @@ static void sd_probe(void);
 #if AP_ISD_PROBE
 /* Internal SD NAND, read-only: mount its user volume as "/Player" (volume 0;
  * the card is volume 1). No writer is set, so fs_target cannot write to it. */
+static uint32_t s_isd_mbr, s_isd_n;      /* USB window: [mbr, n); 0 = none */
+
 static void isd_probe(void)
 {
     /* shortcut: the user-volume MBR at the two physical sectors seen on real
@@ -395,6 +397,8 @@ static void isd_probe(void)
     const uint8_t *b = (const uint8_t *)buf;
     int r = isd_init(&n);
 
+    s_isd_mbr = s_isd_n = 0;
+    fs_target_unmount(0);
     log_printf("isd: init %d sectors %lu", r, (unsigned long)n);
     snprintf(s_emmc, sizeof s_emmc, "isd init %d", r);
     if (r != 0)
@@ -413,6 +417,12 @@ static void isd_probe(void)
         }
         snprintf(s_emmc, sizeof s_emmc, "%uM %s read-only", (unsigned)(n >> 11),
                  fs_target_type(0));
+        s_isd_mbr = k_mbr[i];
+        s_isd_n = n;
+#if AP_ISD_PROBE >= 2
+        log_printf("isd: pc writes from %lx: %d", (unsigned long)k_mbr[i],
+                   isd_allow_writes(k_mbr[i]));
+#endif
         break;
     }
 }
@@ -1192,10 +1202,23 @@ static void usb_session(void)
 {
 #ifdef BOARD_AP30
     /* AP30: the card is the only volume; the PC gets it read/write. */
+#if AP_ISD_PROBE
+    /* Second unit: the internal user volume, MBR first, as the PC expects. */
+    const usb_lun_t luns[2] = {
+        { sd_read, sd_write, 0, sd_sectors() },
+#if AP_ISD_PROBE >= 2
+        { isd_read, isd_write, s_isd_mbr, s_isd_n - s_isd_mbr },
+#else
+        { isd_read, NULL, s_isd_mbr, s_isd_n - s_isd_mbr },   /* write-protected */
+#endif
+    };
+#define USB_LUNS (s_isd_mbr ? 2 : 1)
+#else
     const usb_lun_t luns[1] = {
         { sd_read, sd_write, 0, sd_sectors() },
     };
 #define USB_LUNS 1
+#endif
 #else
     const usb_lun_t luns[2] = {
         { emmc_read, emmc_write, s_user, emmc_sectors() - s_user },
@@ -1228,6 +1251,9 @@ static void usb_session(void)
     s_usb_rd = s_usb_wr = 0;
 #ifdef BOARD_AP30
     sd_probe();                  /* host may have written: re-read the FAT */
+#if AP_ISD_PROBE
+    isd_probe();
+#endif
     was_apx = apx_ok();
 #else
     fs_target_mount(0, "Internal", emmc_read, s_user);   /* host may have written */
