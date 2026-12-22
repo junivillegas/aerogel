@@ -387,6 +387,27 @@ static void sd_probe(void);
  * the card is volume 1). No writer is set, so fs_target cannot write to it. */
 static uint32_t s_isd_mbr, s_isd_n;      /* USB window: [mbr, n); 0 = none */
 
+/* Mount the user volume at s_isd_mbr: read-only as "/Player". */
+static int isd_mount(void)
+{
+    int r = fs_target_mount(0, "Player", isd_read, s_isd_mbr);
+#if AP_ISD_PROBE >= 3
+    unsigned long sz;
+
+    /* Once the volume holds Aerogel's files (.rechord copied to it over USB)
+     * it becomes the real, writable "/Internal"; without them "/Internal"
+     * stays the card's alias. Deleting the folder goes back to the card. */
+    if (r == 0 && fs_size_file("/Player/.rechord/aerogel.apx", &sz) == FS_OK) {
+        r = fs_target_mount(0, "Internal", isd_read, s_isd_mbr);
+        if (r == 0)
+            (void)fs_target_set_writer(0, isd_write);
+    }
+#endif
+    if (r != 0)
+        fs_target_unmount(0);
+    return r;
+}
+
 static void isd_probe(void)
 {
     /* shortcut: the user-volume MBR at the two physical sectors seen on real
@@ -408,21 +429,21 @@ static void isd_probe(void)
         if (isd_read(k_mbr[i], 1, buf) != 0 || b[510] != 0x55 ||
             b[511] != 0xAA || (b[0x1C2] != 0x0B && b[0x1C2] != 0x0C))
             continue;
-        r = fs_target_mount(0, "Player", isd_read, k_mbr[i]);
-        log_printf("isd: mbr %lx mount %d %s", (unsigned long)k_mbr[i], r,
-                   r ? "" : fs_target_type(0));
-        if (r != 0) {
-            fs_target_unmount(0);
-            continue;
-        }
-        snprintf(s_emmc, sizeof s_emmc, "%uM %s read-only", (unsigned)(n >> 11),
-                 fs_target_type(0));
-        s_isd_mbr = k_mbr[i];
-        s_isd_n = n;
 #if AP_ISD_PROBE >= 2
-        log_printf("isd: pc writes from %lx: %d", (unsigned long)k_mbr[i],
+        log_printf("isd: writes from %lx: %d", (unsigned long)k_mbr[i],
                    isd_allow_writes(k_mbr[i]));
 #endif
+        s_isd_mbr = k_mbr[i];
+        r = isd_mount();
+        log_printf("isd: mbr %lx mount %d %s", (unsigned long)k_mbr[i], r,
+                   fs_target_name(0));
+        if (r != 0) {
+            s_isd_mbr = 0;
+            continue;
+        }
+        snprintf(s_emmc, sizeof s_emmc, "%uM %s %s", (unsigned)(n >> 11),
+                 fs_target_type(0), fs_target_name(0));
+        s_isd_n = n;
         break;
     }
 }
@@ -437,10 +458,16 @@ static void emmc_probe(void)
      * so the loop's card watcher starts from the current state. */
     snprintf(s_emmc, sizeof s_emmc, "NAND, no driver");
     s_sd_in = sd_present();
-    sd_probe();
 #if AP_ISD_PROBE
-    isd_probe();
+    isd_probe();                 /* first: it decides where "/Internal" is */
+#if AP_ISD_PROBE >= 3
+    if (fs_target_name(0)[0] == 'I') {      /* works with no card inserted */
+        log_set_writer(log_write_file);
+        (void)rechord_files_init();
+    }
 #endif
+#endif
+    sd_probe();
     return;
 #else
     uint32_t user;
@@ -1263,11 +1290,9 @@ static void usb_session(void)
      * initialised (a second init is not needed and was never tested): only
      * read its FAT again. */
     if (s_isd_mbr) {
-        int m = fs_target_mount(0, "Player", isd_read, s_isd_mbr);
+        int m = isd_mount();
 
-        log_printf("isd: remount %d", m);
-        if (m != 0)
-            fs_target_unmount(0);
+        log_printf("isd: remount %d %s", m, fs_target_name(0));
     }
 #endif
     was_apx = apx_ok();

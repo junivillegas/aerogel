@@ -203,6 +203,11 @@ int fs_target_multi_failed(int idx)
            s_vol[idx].no_multi;
 }
 
+const char *fs_target_name(int idx)
+{
+    return idx >= 0 && idx < FS_VOLUMES && s_vol[idx].type ? s_vol[idx].name : "";
+}
+
 const char *fs_target_type(int idx)
 {
     if (idx < 0 || idx >= FS_VOLUMES)
