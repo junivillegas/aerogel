@@ -603,6 +603,103 @@ uint32_t sd_sectors(void) { return s_sd_sectors; }
 int sd_is_hc(void)        { return s_sd_hc; }
 int sd_bus_width(void)    { return s_sd_4bit ? 4 : 1; }
 
+#if AP_ISD_PROBE
+/* ---- AP30 internal SD NAND: read-only bring-up test ----------------------
+ * The part speaks SD 2.0 on the EMMC host (docs/ap30/Hardware.md). Same
+ * sequence as sd_try_init() on instance 0, with the EMMC clocks and pinmux
+ * of emmc_init(). 1-bit bus, 24 MHz, no write command is ever sent. */
+static int s_isd_hc;
+
+int isd_init(uint32_t *sectors)
+{
+    uint32_t i, rca = 0, n;
+    int v2 = 1;
+
+    *sectors = 0;
+    select_mmc(0);
+    clk_gate(0x19, 1);
+    clk_gate(0x6C, 1);
+    clk_reset(0x11, 0);
+    CRU[0x30 / 4] = 0x9F009F00u;
+    GRF[0] = 0xFFFF5555u;                   /* EMMC pinmux */
+    GRF[1] = 0x003F0015u;
+    GRF[9] = 0x00C00040u;
+    delay_us(10);
+
+    MMC[CTRL] = 7u;
+    if (wait_clear(CTRL, 7u, 1000))
+        return -20;
+    MMC[FIFOTH] = 0x300F0010u;
+    MMC[CTYPE] = 0;
+    MMC[CLKSRC] = 0;
+    MMC[TMOUT] = 0xFFFFFF40u;
+    MMC[RINTSTS] = 0xFFFFFFFFu;
+    MMC[INTMASK] = 0;
+    MMC[PWREN] = 1;
+    if (set_clock(400))
+        return -2;
+    delay_us(1000);
+
+    send_cmd(0, 0, F_INIT, 0);
+    delay_us(100);
+    if (send_cmd(8, 0x1AAu, F_RESP | F_CRC, 0) == 0) {
+        if ((MMC[RESP0] & 0xFFFu) != 0x1AAu)
+            return -3;
+    } else {
+        v2 = 0;
+    }
+    for (i = 0; ; i++) {
+        if (send_cmd(55, 0, F_RESP | F_CRC, 0))
+            return -5;
+        if (send_cmd(41, v2 ? 0x40FF8000u : 0x00FF8000u, F_RESP, 0) == 0 &&
+            (MMC[RESP0] & 0x80000000u))
+            break;
+        if (i == 100u)
+            return -6;
+        delay_us(10000);
+    }
+    s_isd_hc = v2 && (MMC[RESP0] & 0x40000000u);
+    if (send_cmd(2, 0, F_RESP | F_LONG | F_CRC, 0))
+        return -7;
+    for (i = 0; i < 3u && !rca; i++) {
+        if (send_cmd(3, 0, F_RESP | F_CRC, 0))
+            return -8;
+        rca = MMC[RESP0] >> 16;
+    }
+    if (!rca)
+        return -9;
+    if (send_cmd(9, rca << 16, F_RESP | F_LONG | F_CRC, 0))
+        return -10;
+    if (MMC[RESP0 + 3] >> 30 == 0) {            /* CSD 1.0 (SDSC) */
+        uint32_t c_size = ((MMC[RESP0 + 2] & 0x3FFu) << 2 | MMC[RESP0 + 1] >> 30) + 1u;
+        uint32_t mult = (MMC[RESP0 + 1] >> 15) & 7u, bl = (MMC[RESP0 + 2] >> 16) & 15u;
+
+        n = (uint32_t)(((uint64_t)c_size << (mult + 2u) << bl) >> 9);
+    } else {
+        n = ((MMC[RESP0 + 2] & 0x3Fu) << 16 | MMC[RESP0 + 1] >> 16) + 1u;
+        n = n >> 22 ? 0xFFFFFFFFu : n << 10;
+    }
+    if (n == 0u)
+        return -11;
+    if (set_clock(24000))
+        return -12;
+    if (send_cmd(7, rca << 16, F_RESP | F_CRC, 1))
+        return -13;
+    if (!s_isd_hc && send_cmd(16, 512, F_RESP | F_CRC, 0))
+        return -14;
+    clk_gate(0x6C, 0);
+    *sectors = n;
+    return 0;
+}
+
+/* One physical sector; the caller checked the range against isd_init(). */
+int isd_read(uint32_t lba, void *buf)
+{
+    select_mmc(0);
+    return block_read(s_isd_hc ? lba : lba << 9, 1, buf);
+}
+#endif
+
 /* Diagnostics: the last failed SD block transfer (code, LBA, 'r'/'w'). */
 int sd_last_err;
 uint32_t sd_last_lba;

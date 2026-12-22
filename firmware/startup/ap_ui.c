@@ -382,6 +382,48 @@ static const char *index_text(void)
 /* Read-only eMMC probe for the root menu: size and user volume start. */
 static void sd_probe(void);
 
+#if AP_ISD_PROBE
+/* Read-only test of the internal SD NAND: size, then the user-volume MBR at
+ * the two physical sectors seen on real units and its FAT boot sector. */
+static void isd_probe(void)
+{
+    static const uint32_t k_mbr[2] = { 0x84000u, 0x85000u };
+    uint32_t buf[128], n = 0, i;
+    const uint8_t *b = (const uint8_t *)buf;
+    int r = isd_init(&n);
+
+    log_printf("isd: init %d sectors %lu", r, (unsigned long)n);
+    snprintf(s_emmc, sizeof s_emmc, "isd init %d", r);
+    if (r != 0)
+        return;
+    snprintf(s_emmc, sizeof s_emmc, "%uM no vol", (unsigned)(n >> 11));
+    for (i = 0; i < 2u; i++) {
+        uint32_t start, size;
+
+        if (k_mbr[i] >= n)
+            continue;
+        r = isd_read(k_mbr[i], buf);
+        log_printf("isd: %lx rd %d sig %02x%02x type %02x", (unsigned long)k_mbr[i],
+                   r, b[510], b[511], b[0x1C2]);
+        if (r != 0 || b[510] != 0x55 || b[511] != 0xAA ||
+            (b[0x1C2] != 0x0B && b[0x1C2] != 0x0C))
+            continue;
+        memcpy(&start, b + 0x1C6, 4);
+        memcpy(&size, b + 0x1CA, 4);
+        log_printf("isd: volume +%lu, %lu sectors", (unsigned long)start,
+                   (unsigned long)size);
+        snprintf(s_emmc, sizeof s_emmc, "%uM vol %x %uM", (unsigned)(n >> 11),
+                 (unsigned)k_mbr[i], (unsigned)(size >> 11));
+        if (k_mbr[i] + start < n) {
+            r = isd_read(k_mbr[i] + start, buf);
+            log_printf("isd: boot rd %d '%.8s' sig %02x%02x", r, (const char *)b + 3,
+                       b[510], b[511]);
+        }
+        break;
+    }
+}
+#endif
+
 static void emmc_probe(void)
 {
 #ifdef BOARD_AP30
@@ -392,6 +434,9 @@ static void emmc_probe(void)
     snprintf(s_emmc, sizeof s_emmc, "NAND, no driver");
     s_sd_in = sd_present();
     sd_probe();
+#if AP_ISD_PROBE
+    isd_probe();
+#endif
     return;
 #else
     uint32_t user;

@@ -64,6 +64,11 @@ AP_DEBUG_TOOLS ?= 0
 # probe image is built with AP_MEM_PROBE=1 in a separate CFW_BUILD_DIR.
 AP_MEM_PROBE ?= 0
 
+# AP30: read-only bring-up test of the internal SD NAND (EMMC host) at boot:
+# size, user-volume MBR and FAT boot sector go to the log and the System
+# screen. Nothing is written to it. Off by default.
+AP_ISD_PROBE ?= 0
+
 # Runtime code overlay in the free 0x0304AE64 loader-data window. Off by
 # default; the overlay image is built with AP_MEM_OVERLAY=1 separately.
 AP_MEM_OVERLAY ?= 0
