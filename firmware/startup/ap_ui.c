@@ -1252,7 +1252,16 @@ static void usb_session(void)
 #ifdef BOARD_AP30
     sd_probe();                  /* host may have written: re-read the FAT */
 #if AP_ISD_PROBE
-    isd_probe();
+    /* The PC may have written to the internal volume too. The part stays
+     * initialised (a second init is not needed and was never tested): only
+     * read its FAT again. */
+    if (s_isd_mbr) {
+        int m = fs_target_mount(0, "Player", isd_read, s_isd_mbr);
+
+        log_printf("isd: remount %d", m);
+        if (m != 0)
+            fs_target_unmount(0);
+    }
 #endif
     was_apx = apx_ok();
 #else
