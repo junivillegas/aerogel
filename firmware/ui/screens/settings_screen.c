@@ -156,7 +156,7 @@ void x_bm_toggle(void);
 
 static const char *value_text_bm(void)
 {
-    return apx_ok() ? x_bm_value() : "Needs SD files";
+    return apx_ok() ? x_bm_value() : "Needs Aerogel files";
 }
 
 static void on_select_bm(void)

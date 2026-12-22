@@ -2146,7 +2146,7 @@ static const char *home_text(void)
     if (settings_screen_get()->home_list)
         return "List";
     if (!apx_ok())                   /* the grid lives in aerogel.apx */
-        return "Grid (needs SD files)";
+        return "Grid (needs files)";
     return home_ap30_is_grid() ? "Grid" : "Grid (no icons)";   /* e.g. Mono */
 }
 
