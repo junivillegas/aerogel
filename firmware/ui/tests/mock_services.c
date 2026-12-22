@@ -246,24 +246,8 @@ int fs_list_dir(const char *path, uint32_t index, fs_dirent_t *out,
 /* Storage-layer defaults (services/settings.h) — the UI's storage<->view
  * adapter seeds the store through this; mocked here so UI tests stay
  * decoupled from the real services sources. */
-void settings_defaults(settings_t *s)
-{
-    if (s == NULL)
-        return;
-    memset(s, 0, sizeof *s);
-    snprintf(s->play, sizeof s->play, "repeat_track");
-    snprintf(s->usb, sizeof s->usb, "ask");
-    snprintf(s->resume, sizeof s->resume, "folder");
-    snprintf(s->strip, sizeof s->strip, "off");
-    snprintf(s->tags, sizeof s->tags, "on");
-    snprintf(s->cpu, sizeof s->cpu, "auto");
-    s->brightness = 8;
-    s->screen_off_min = 30;
-    s->auto_off_min = 5;
-    s->volume = -23;
-    snprintf(s->vol_orient, sizeof s->vol_orient, "normal");
-    snprintf(s->hold_vol, sizeof s->hold_vol, "skip");
-}
+/* settings_defaults(): the real one (services/settings.c, linked for
+ * settings_field()). */
 
 /* ---- mock player (firmware/player API seam for browser/player_screen) ---- */
 

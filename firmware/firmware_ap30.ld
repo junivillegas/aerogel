@@ -112,7 +112,8 @@ MEMORY
        of playback, Bluetooth, a game, USB storage and an index update. The
        0x0304A000 ceiling still holds for .bss (zeroed at reset); this region
        is only written after the card is mounted.) */
-    FW_EXT  (rwx) : ORIGIN = 0x03041400, LENGTH = 0x0000EC00   /* to 0x03050000 */
+    /* Ends where the library read-ahead buffer starts (media_db.c RA_BUF). */
+    FW_EXT  (rwx) : ORIGIN = 0x03041400, LENGTH = 0x0000BC00   /* to 0x0304D000 */
 }
 
 /* ---- stacks ----------------------------------------------------------- */
