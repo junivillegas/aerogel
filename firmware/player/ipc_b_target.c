@@ -1035,13 +1035,13 @@ int ipc_b_pause(int paused)
     }
     sh_set(IPC_SH_STATE, g_paused ? IPC_SH_PAUSE : IPC_SH_RUN);
     if (!g_paused) {
+        /* Unmask + kick before the fade, so the fade is heard on the frames
+         * the pause kept instead of running over silence (the ISR masks
+         * itself again on a dry ring; B re-arms it on its next write). */
+        rknano_i2s_hold(0);
         dac_delay_set_pump(bfs_poll);
         audio_output_fade_in();
         dac_delay_set_pump(0);
-        /* Unmask + kick once the stream has had the fade to refill the ring
-         * (the ISR masks itself again on a still-dry ring; B re-arms it on
-         * its next write). */
-        rknano_i2s_hold(0);
     }
     log_printf("ipc: pause %d ring %ld", paused ? 1 : 0,
                (long)(CTRL[IPC_SH_WR] - CTRL[IPC_SH_RD]) / 8);
@@ -1128,9 +1128,17 @@ static void telemetry_tick(void)
                (unsigned)frames, (unsigned)(cyc / (2000UL * dt)),
                (unsigned)(wait / (2000UL * dt)),
                (unsigned)(CTRL[IPC_T_DEC_MAX] / 200u));
-    log_printf("tel: pcm_min %u fr file_min %u B ap_gap %lums sd_rd %lums",
-               (unsigned)(pmin == 0xFFFFFFFFu ? 0u : pmin),
-               (unsigned)(fmin == 0xFFFFFFFFu ? 0u : fmin), gap, rd);
+    {
+        static unsigned fifo_seen;
+        unsigned fifo = rknano_i2s_underruns();
+
+        log_printf("tel: pcm_min %u fr file_min %u B ap_gap %lums sd_rd %lums "
+                   "fifo+%u",
+                   (unsigned)(pmin == 0xFFFFFFFFu ? 0u : pmin),
+                   (unsigned)(fmin == 0xFFFFFFFFu ? 0u : fmin), gap, rd,
+                   fifo - fifo_seen);
+        fifo_seen = fifo;
+    }
     /* Per-window extremes: B restarts them (a lost race costs one sample). */
     CTRL[IPC_T_DEC_MAX] = 0;
     CTRL[IPC_T_PCM_MIN] = 0xFFFFFFFFu;
