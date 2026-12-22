@@ -3069,6 +3069,8 @@ void ap_ui_loop(void)
             }
         }
 
+        fsort_hold = player_get_state() == PLAYER_PLAYING;
+
         /* Persist the RAM log without waiting for the USB cable (see the flush
          * policy above): only when there is something new, and eagerly before
          * the ring starts dropping lines. An idle player writes nothing. */
