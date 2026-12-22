@@ -25,6 +25,7 @@
 #endif
 #if AP_MEM_OVERLAY
 #include "startup/overlay_demo.h"
+#include "services/log.h"
 #endif
 void ap_ui_loop(void);   /* ap_ui.c */
 
@@ -81,12 +82,22 @@ uint32_t Main(void)
     /* Code overlay execution result. */
     overlay_rc = ap_overlay_demo_run();
     ap_boot_step(3, "Overlay", overlay_rc == 0 ? "OK" : "FAIL", 66);
+#ifdef BOARD_AP30
+    log_printf("overlay: 0x03088000 x20 rc %d", overlay_rc);
+#endif
 #endif
 
     /* BRNOMT-68 phase 1: start Core B with our heartbeat image. Failure is
      * non-blocking (the AP keeps running; audio is unchanged). */
+#if AP_BCORE_SD
+    /* The decoder image is on the card, which is not mounted yet: the first
+     * playback starts the core (ipc_b_target.c b_ensure_core). */
+    b_rc = 0;
+    ap_boot_step(4, "Core B", "on demand", 100);
+#else
     b_rc = ap_core_b_start();
     ap_boot_step(4, "Core B", b_rc == 0 ? "ready" : "no", 100);
+#endif
 
 #if AP_MEM_PROBE || AP_MEM_OVERLAY
     panel_io_delay_ms(2000);   /* keep the probe/overlay row readable */

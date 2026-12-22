@@ -68,6 +68,12 @@ AP_MEM_PROBE ?= 0
 # default; the overlay image is built with AP_MEM_OVERLAY=1 separately.
 AP_MEM_OVERLAY ?= 0
 
+# AP30: load the Core B decoder image from /.rechord/bbcore.bin when the core
+# is started, in place of the copy linked into the flashed image (about
+# 75 KB of FW_CODE). Off by default. No audio without the file, as there is
+# no Library without aerogel.apx; build.sh writes the file and its CRC.
+AP_BCORE_SD ?= 0
+
 # CDC console overlay loaded from /.rechord/cdc.bin and executed at
 # 0x0304AE64. Off by default; the CDC image is built separately.
 AP_CDC_OVERLAY ?= 0

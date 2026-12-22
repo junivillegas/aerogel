@@ -89,6 +89,13 @@ static const char *value_text_eq(void) { return eq_profile_name(); }
 
 static void on_select_eq(void)
 {
+#ifdef BOARD_AP30
+    if (!apx_ok()) {              /* the screen lives in aerogel.apx */
+        apx_missing();
+        ui_invalidate_all();
+        return;
+    }
+#endif
     ui_push_screen(&eq_screen);
 }
 

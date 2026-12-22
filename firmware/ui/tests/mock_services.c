@@ -812,6 +812,7 @@ int ipc_b_ring_window(const volatile int32_t **ring, uint32_t *rd,
 #include "../../services/folder_sort.h"
 
 uint8_t fsort_off;
+uint8_t fsort_hold;
 
 int fsort_list(const char *dir, uint32_t start, fs_dirent_t *out,
                uint16_t *raw, uint32_t max, uint32_t *out_count,

@@ -2,7 +2,8 @@
 ENTRY(overlay_demo)
 SECTIONS
 {
-    . = 0x0304AE64;
+    /* AP30 links it at 0x03088000 (--defsym OVERLAY_BASE, see the Makefile). */
+    . = DEFINED(OVERLAY_BASE) ? OVERLAY_BASE : 0x0304AE64;
     .text : { *(.text*) *(.rodata*) }
     /DISCARD/ : { *(.ARM.exidx*) *(.ARM.attributes*) *(.comment) *(.note*) }
 }
