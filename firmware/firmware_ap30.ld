@@ -166,7 +166,22 @@ SECTIONS
         *theme_pkg.o(.text.theme_layout_parse .rodata.theme_layout_parse*
                      .rodata.k_keys .text.parse_int .text.span_int .text.word_is
                      .text.key_is .text.span_copy .text.valid_asset_path
-                     .text.parse_path_value)
+                     .text.parse_path_value
+                     .text.theme_opts_decode .text.theme_opts_encode_entry
+                     .text.theme_opt_set .text.theme_opts_values
+                     .text.theme_opts_apply)
+        /* Theme options: read by pkg_apply (above) through the provider, and
+           edited on a screen that theme_options_open() pushes only when
+           aerogel.apx is loaded. */
+        *settings_screen.o(.text.theme_options_provider .text.theme_options_on_enter
+                           .text.theme_options_draw .text.theme_options_handle_event
+                           .text.cycle_theme_option* .text.build_opt_items
+                           .text.opt_label .text.opt_value*
+                           .text.settings_screen_theme_option_save
+                           .text.settings_screen_theme_option_apply
+                           .rodata.theme_options_draw* .rodata.theme_options_on_enter*
+                           .rodata.theme_options_handle_event*
+                           .rodata.settings_screen_theme_option*)
         . = ALIGN(4);
         _apx_load_end = .;
     } > FW_EXT

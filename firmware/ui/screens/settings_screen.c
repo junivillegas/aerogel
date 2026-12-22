@@ -1429,6 +1429,10 @@ int theme_options_open(void)
 {
     if (theme_layout()->opt_count <= 0)
         return 0;
+#ifdef BOARD_AP30
+    if (!apx_ok())                /* the screen's code lives in aerogel.apx */
+        return 0;
+#endif
     ui_push_screen(&theme_options_screen);
     return 1;
 }
