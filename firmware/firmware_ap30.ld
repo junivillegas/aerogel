@@ -101,8 +101,13 @@ MEMORY
        SD card at mount (startup/apx.c). Not part of the flashed image.
        (16 KiB from 0x03046000 until the Bluetooth stack moved in; 31 KiB
        since the cover decoder state moved into the work region, v64;
-       35 KiB since mkdir's zero table and the log text buffer left .bss, v83.) */
-    FW_EXT  (rwx) : ORIGIN = 0x03041400, LENGTH = 0x00008C00   /* to 0x0304A000 */
+       35 KiB since mkdir's zero table and the log text buffer left .bss, v83.
+       59 KiB since 0x0304A000..0x03050000 was probed on an AP30 (v1.8.3):
+       it holds data, is not a mirror, and stayed untouched through 33 min
+       of playback, Bluetooth, a game, USB storage and an index update. The
+       0x0304A000 ceiling still holds for .bss (zeroed at reset); this region
+       is only written after the card is mounted.) */
+    FW_EXT  (rwx) : ORIGIN = 0x03041400, LENGTH = 0x0000EC00   /* to 0x03050000 */
 }
 
 /* ---- stacks ----------------------------------------------------------- */
@@ -167,6 +172,7 @@ SECTIONS
         *jpeg_small.o(.text* .rodata* .data*) /* cover JPEGs; art_embed checks apx_ok() */
         *art_png.o(.text* .rodata* .data*)    /* PNG cover cache; callers check apx_ok() */
         *library_cat_screen.o(.text* .rodata* .data*) /* pushed by library_screen */
+        *eq_screen.o(.text* .rodata* .data*)  /* pushed by settings_screen when apx_ok() */
         . = ALIGN(4);
         _apx_load_end = .;
     } > FW_EXT
@@ -181,6 +187,7 @@ SECTIONS
         *bt_hw.o(.bss* COMMON)
         *bluetooth_screen.o(.bss* COMMON)
         *library_cat_screen.o(.bss* COMMON)
+        *eq_screen.o(.bss* COMMON)
         . = ALIGN(4);
         _apx_bss_end = .;
     } > FW_EXT
