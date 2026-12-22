@@ -103,7 +103,6 @@ AP_STARTUP_SRCS := \
   firmware/apx/x_hdr.c \
   firmware/apx/x_pl.c \
   firmware/apx/x_clock.c \
-  firmware/apx/x_isd.c \
   firmware/startup/crash.c \
   firmware/startup/mem_probe.c \
   firmware/startup/overlay_demo.c \
