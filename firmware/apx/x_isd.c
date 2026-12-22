@@ -24,7 +24,10 @@ static int copy_file(void)
 
     if (!f)
         return FS_ERR_OPEN;
-    r = fs_truncate(s_dst);             /* creates it; a retry starts over */
+    /* On the device fs_truncate() needs an existing file. */
+    r = fs_target_file_create(s_dst, 0u);
+    if (r == FS_OK)
+        r = fs_truncate(s_dst);         /* a retry starts over */
     while (r == FS_OK && (n = fs_read(f, s_buf, sizeof s_buf)) != 0)
         r = n < 0 ? (int)n : fs_append(s_dst, s_buf, (uint32_t)n);
     fs_close(f);

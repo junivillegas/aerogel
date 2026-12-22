@@ -2,6 +2,7 @@
  *   cc -I. -Iapx apx/tests/test_x_isd.c apx/x_isd.c services/fs_host.c
  * Run in an empty scratch directory. */
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -16,6 +17,17 @@ int fs_target_mkdir(const char *path)       /* device call; host stand-in */
 #else
     mkdir(path, 0777);
 #endif
+    return FS_OK;
+}
+
+int fs_target_file_create(const char *path, uint32_t bytes)
+{
+    FILE *f = fopen(path, "ab");
+
+    (void)bytes;
+    if (!f)
+        return FS_ERR_OPEN;
+    fclose(f);
     return FS_OK;
 }
 
