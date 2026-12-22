@@ -17,7 +17,6 @@
 #include <stdint.h>
 
 #define APX_BASE   0x03041400u
-#define APX_BYTES  0x0000EC00u          /* to 0x03050000, the code window */
 #define APX_MAGIC  0x58504141u          /* "AAPX" */
 #define APX_PATH   "/Internal/.rechord/aerogel.apx"
 

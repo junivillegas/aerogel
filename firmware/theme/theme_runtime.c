@@ -22,7 +22,11 @@
 #include <dirent.h>
 #endif
 
-static char s_text[THEME_PKG_TEXT_MAX];
+static char s_text[THEME_PKG_TEXT_MAX]
+#if defined(BOARD_AP30) && defined(RECHORD_AP_METADATA_ONLY)
+    __attribute__((section(".ram_hi")))   /* written before it is read */
+#endif
+    ;
 static char s_active[THEME_PKG_ID_MAX];
 
 /* ---- small helpers ------------------------------------------------------ */

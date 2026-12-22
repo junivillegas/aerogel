@@ -275,7 +275,11 @@ void settings_screen_set_theme_applied(void (*cb)(void))
  * the home screen that the new package declares. */
 static void on_select_theme(void)
 {
-    static theme_pkg_info_t themes[THEME_PKG_MAX];
+    static theme_pkg_info_t themes[THEME_PKG_MAX]
+#if defined(BOARD_AP30) && defined(RECHORD_AP_METADATA_ONLY)
+    __attribute__((section(".ram_hi")))   /* written before it is read */
+#endif
+        ;
     const char *active = theme_pkg_active_id();
     int n, i, cur = -1;
 

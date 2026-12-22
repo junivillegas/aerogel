@@ -102,7 +102,7 @@ MEMORY
        is loaded or zeroed here: only data first written after boot. */
     RAM_HI  (rw)  : ORIGIN = 0x03088000, LENGTH = 0x00018000   /* to 0x030A0000 */
 
-    /* FW_EXT: the top 31 KiB of AP RAM runs aerogel.apx, code loaded from the
+    /* FW_EXT: 47 KiB of AP RAM runs aerogel.apx, code loaded from the
        SD card at mount (startup/apx.c). Not part of the flashed image.
        (16 KiB from 0x03046000 until the Bluetooth stack moved in; 31 KiB
        since the cover decoder state moved into the work region, v64;

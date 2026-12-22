@@ -33,7 +33,7 @@
  * The glass has rounded corners (about 55 px; photos of 2026-12-21). The viewport is inset AP30_SAFE_X /
  * AP30_SAFE_Y on every side and display.c masks its corners along the arc
  * (AP30_CORNER_R), so the UI uses 284 x 216 of the 296 x 240 the panel
- * shows. The default layout (theme_pkg.c) keeps text 12 px in so it clears
+ * shows. The default layout (theme_pkg.c) keeps text 10 px in so it clears
  * the mask. The border outside the viewport takes the
  * colour of the last display_clear().
  */
