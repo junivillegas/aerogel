@@ -281,6 +281,11 @@ static int has_ext(const char *path, const char *ext)
     return 1;
 }
 
+/* Largest JPEG worth decoding for a 112 px cover: every byte is read and
+ * entropy-decoded with the UI loop held (a 1.4 MB cover took 6.3 s on an
+ * AP30). 512 KB is about 2 s; a larger one shows no art. */
+#define ART_JPG_MAX_BYTES (512u * 1024u)
+
 /* Decode [off, off+len) of an open file (`path`); closes it. A PNG goes to
  * the cover cache / Core B decoder (art_png.c, in aerogel.apx). */
 static int decode_from(fs_file_t *f, const char *path, uint32_t off, uint32_t len)
@@ -297,7 +302,8 @@ static int decode_from(fs_file_t *f, const char *path, uint32_t off, uint32_t le
         s_ok = rc == 0;
         return s_ok ? 0 : -1;
     }
-    if (ART_JPG_READY() && fs_seek(f, (long)off) == (long)off) {
+    if (ART_JPG_READY() && len <= ART_JPG_MAX_BYTES &&
+            fs_seek(f, (long)off) == (long)off) {
         s.f = f;
         s.pos = off;
         s.left = len;
