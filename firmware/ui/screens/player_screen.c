@@ -19,9 +19,9 @@
 #include "../../services/art_pack.h"
 #include "../../services/art_embed.h"
 #include "../../services/log.h"
-#include "vol_range.h"
 #include "drivers/font.h"   /* font_cells */
 #endif
+#include "vol_range.h"     /* every board: the volume row uses it */
 
 #define PLAYER_BAR_X0   (theme_layout()->pad)
 #define PLAYER_BAR_X1   (DISPLAY_W - 1 - theme_layout()->pad)

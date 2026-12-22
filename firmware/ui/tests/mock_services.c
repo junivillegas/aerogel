@@ -845,3 +845,57 @@ int fsort_order(const char *dir, void *work, uint32_t bytes, uint32_t *n)
     (void)n;
     return FS_ERR_UNSUPPORTED;
 }
+
+/* AP30-only seams the shared screens reference (the firmware links the real
+ * ones from startup/, apx/ and drivers/font12.c): no .apx, no 12 px font, no
+ * game, and every file counts as audio. */
+#include "drivers/font12.h"
+
+unsigned char g_font12;
+unsigned char g_apx_ok;
+
+/* Never called: g_font12 stays 0 in host tests. */
+int font12_advance(uint32_t cp)
+{
+    (void)cp;
+    return 0;
+}
+
+int font12_skip(uint32_t cp)
+{
+    (void)cp;
+    return 0;
+}
+
+void font12_draw_text(const font_surface_t *dst, int x, int y,
+                      const char *s, uint16_t fg, uint16_t bg)
+{
+    (void)dst;
+    (void)x;
+    (void)y;
+    (void)s;
+    (void)fg;
+    (void)bg;
+}
+
+void apx_missing(void)
+{
+}
+
+int media_scan_is_audio(const char *name)
+{
+    (void)name;
+    return 1;
+}
+
+int x_pl_play_file(const char *path, int start)
+{
+    (void)path;
+    (void)start;
+    return -1;
+}
+
+void game_run(const char *rom)
+{
+    (void)rom;
+}
