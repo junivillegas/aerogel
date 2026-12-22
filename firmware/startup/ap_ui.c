@@ -121,6 +121,7 @@ static const ui_screen_t usb_choice_screen;    /* defined with the chooser */
 static int s_art_dirty;              /* new track: look up its cover      */
 #define ART_DEFER_MS 250u
 static unsigned s_art_ms;            /* when the lookup was asked for     */
+static unsigned s_art_dir;           /* hash of the cover's folder        */
 static unsigned s_log_ms;            /* last periodic log flush (see loop) */
 static unsigned s_batt_ms;           /* last battery poll (see loop) */
 static unsigned s_idle_ms;           /* last user input / last playing ms */
@@ -3451,6 +3452,29 @@ void ap_ui_loop(void)
          * meanwhile: let Now Playing show the new track first (it syncs at
          * 10 Hz), then look the cover up. */
         if (s_art_dirty == 1 && !s_screen_off) {
+#ifdef BOARD_AP30
+            /* Another folder = another album: drop the old cover now, so it
+             * is not shown next to the new title while the new one decodes.
+             * Same folder: keep it (no flicker between an album's tracks). */
+            track_info_t ti;
+            unsigned h = 5381u;
+
+            if (player_get_track(&ti) == PLAYER_OK) {
+                const char *p, *e = ti.path;
+
+                for (p = ti.path; *p != '\0'; p++)
+                    if (*p == '/')
+                        e = p;
+                for (p = ti.path; p < e; p++)
+                    h = h * 33u + (unsigned char)*p;
+            }
+            if (h != s_art_dir) {
+                s_art_dir = h;
+                art_embed_clear();
+                ui_invalidate_all();
+                player_screen_art_invalidate();
+            }
+#endif
             s_art_dirty = 2;
             s_art_ms = ap_ms();
         }
