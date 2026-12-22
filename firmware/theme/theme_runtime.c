@@ -137,6 +137,16 @@ static void add_info(theme_pkg_info_t *out, int *n, int max,
     (*n)++;
 }
 
+/* AP30: the package reader (theme.cfg parsers, scan callback, pkg_apply) is
+ * SD-resident code. Without a valid aerogel.apx no package can be read, so
+ * the two entry points fail and the built-in theme stays. */
+#ifdef BOARD_AP30
+extern unsigned char g_apx_ok;        /* startup/apx.c */
+#define PKG_READER_OK() (g_apx_ok != 0)
+#else
+#define PKG_READER_OK() 1
+#endif
+
 /* ---- enumeration -------------------------------------------------------- */
 
 #ifdef RECHORD_AP_BUILD
@@ -164,7 +174,7 @@ int theme_pkg_scan(const char *root, theme_pkg_info_t *out, int max)
 {
     int r;
 
-    if (root == 0 || out == 0 || max <= 0)
+    if (root == 0 || out == 0 || max <= 0 || !PKG_READER_OK())
         return -1;
     s_scan_root = root;
     s_scan_out = out;
@@ -237,7 +247,9 @@ static void apply_options(const char *id, theme_layout_t *layout)
     theme_opts_apply(vals, (int)(sizeof vals / sizeof vals[0]));
 }
 
-int theme_pkg_apply(const char *root, const char *id)
+/* The body of theme_pkg_apply(). On the AP30 it and every parser under it
+ * run from aerogel.apx (firmware_ap30.ld), hence the separate function. */
+static __attribute__((noinline)) int pkg_apply(const char *root, const char *id)
 {
     char path[256];
     theme_t t;
@@ -280,6 +292,11 @@ int theme_pkg_apply(const char *root, const char *id)
     apply_options(id, &layout);
     copy_str(s_active, (int)sizeof s_active, id);
     return 0;
+}
+
+int theme_pkg_apply(const char *root, const char *id)
+{
+    return PKG_READER_OK() ? pkg_apply(root, id) : -1;
 }
 
 int theme_pkg_boot(const char *root, const char *id, const char *fallback_id)

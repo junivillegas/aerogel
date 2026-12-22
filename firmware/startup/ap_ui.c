@@ -2587,6 +2587,9 @@ void ap_ui_loop(void)
          * big-row home stays (home_stack_sync). */
         const char *theme_id = settings_screen_get()->theme;
 
+#ifdef BOARD_AP30
+        (void)apx_load();    /* the package reader runs from aerogel.apx */
+#endif
         if (theme_pkg_boot(RECHORD_THEMES_DIR, theme_id, "mono") != 0 ||
             (theme_id[0] != '\0' &&
              strcmp(theme_pkg_active_id(), theme_id) != 0))
