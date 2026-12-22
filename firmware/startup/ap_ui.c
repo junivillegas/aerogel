@@ -119,6 +119,8 @@ static int s_volume_seen;            /* last volume persisted (see loop) */
 static unsigned s_cable_edge_ms = 0x80000000u; /* last VBUS change (ap_ms) */
 static const ui_screen_t usb_choice_screen;    /* defined with the chooser */
 static int s_art_dirty;              /* new track: look up its cover      */
+#define ART_DEFER_MS 250u
+static unsigned s_art_ms;            /* when the lookup was asked for     */
 static unsigned s_log_ms;            /* last periodic log flush (see loop) */
 static unsigned s_batt_ms;           /* last battery poll (see loop) */
 static unsigned s_idle_ms;           /* last user input / last playing ms */
@@ -3445,7 +3447,15 @@ void ap_ui_loop(void)
                                        player_get_state() == PLAYER_PAUSED))
             s_art_dirty = 1;
 #endif
-        if (s_art_dirty && !s_screen_off) {
+        /* A cover can take seconds to decode and this loop draws nothing
+         * meanwhile: let Now Playing show the new track first (it syncs at
+         * 10 Hz), then look the cover up. */
+        if (s_art_dirty == 1 && !s_screen_off) {
+            s_art_dirty = 2;
+            s_art_ms = ap_ms();
+        }
+        if (s_art_dirty == 2 && !s_screen_off &&
+                (unsigned)(ap_ms() - s_art_ms) >= ART_DEFER_MS) {
             track_info_t ti;
 
             unsigned t0 = ap_ms();
