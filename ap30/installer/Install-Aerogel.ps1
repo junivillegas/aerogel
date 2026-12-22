@@ -375,27 +375,28 @@ function Invoke-Install {
     Offer-SdCard
 }
 
-# The SD card files (fonts, decoders, aerogel.apx) are part of Aerogel and
-# must match the firmware, so an install or update is only finished once they
-# are on the card: this step is not optional.
+# Aerogel's files (fonts, decoders, aerogel.apx) are part of it and must match
+# the firmware, so an install or update is only finished once they are on the
+# SD card or on the internal storage: this step is not optional.
 function Offer-SdCard {
     if ($SdDrive -and (Invoke-SdCard)) { return }
     Say ""
-    Step "Last step: the SD card (required)"
-    Say "Aerogel keeps part of itself on the SD card (Library, playlists, quick"
-    Say "settings, games, decoders). The files must match this firmware."
+    Step "Last step: Aerogel's files (required)"
+    Say "Aerogel keeps part of itself in files (Library, playlists, quick"
+    Say "settings, games, decoders), on the SD card or, with no card, on the"
+    Say "player's internal storage. The files must match this firmware."
     Say "  1. Restart the player as above."
     Say "  2. Plug it in and choose 'USB storage' on the player"
     Say "     (or put its microSD card in a card reader)."
     while ($true) {
-        [void](Read-Host "Press Enter when the card shows up on this PC")
+        $how = Read-Host "Press Enter when the drive shows up on this PC (no SD card: type I, then Enter)"
         $ok = $false
-        try { $ok = Invoke-SdCard } catch { if ("$_" -ne 'aerogel-stop') { Write-Host "Error: $_" -ForegroundColor Red } }
+        try { $ok = if ($how -match '^\s*[Ii]') { Invoke-Internal } else { Invoke-SdCard } } catch { if ("$_" -ne 'aerogel-stop') { Write-Host "Error: $_" -ForegroundColor Red } }
         if ($ok) {
             Good "Aerogel is fully installed."
             return
         }
-        Warn "The SD card is not set up yet. The install is not finished without it."
+        Warn "The files are not copied yet. The install is not finished without them."
     }
 }
 
@@ -544,7 +545,8 @@ function Invoke-SdCard {
         Say "Removable drives:"
         $i = 1
         foreach ($v in $vols) {
-            Say ("  {0}. {1}:  {2,-6} {3,8:N1} GB  {4}" -f $i, $v.DriveLetter, $v.FileSystem, ($v.Size / 1GB), $v.FileSystemLabel)
+            $what = if ($v.Size -gt 0 -and $v.Size -lt $INTERNAL_MAX) { '(internal storage, not a card: use option 7)' } else { '' }
+            Say ("  {0}. {1}:  {2,-6} {3,8:N1} GB  {4} {5}" -f $i, $v.DriveLetter, $v.FileSystem, ($v.Size / 1GB), $v.FileSystemLabel, $what)
             $i++
         }
         $pick = Read-Host "Number of the AP30's SD card (Enter = cancel)"

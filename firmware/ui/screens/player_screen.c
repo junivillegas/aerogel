@@ -864,8 +864,18 @@ void player_screen_refresh(void)
     old_playing = s_playing;
     st = player_get_state();
     if (st == PLAYER_ERROR) {
-        if (!s_status[0])
+        if (!s_status[0]) {
+#if AP_BCORE_SD
+            /* The decoder core loads from bbcore.bin: not running after a
+             * failed start = the file is missing or from another release. */
+            extern int ap_core_b_running(void);
+
+            if (!ap_core_b_running())
+                player_screen_set_status("Aerogel files missing");
+            else
+#endif
             player_screen_set_status("no audio renderer");
+        }
         if (s_playing)
             player_screen_set_playing(false);
         return;
