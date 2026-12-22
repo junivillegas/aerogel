@@ -948,6 +948,16 @@ int ipc_b_start(const ipc_b_track_t *track, int fade_in)
             return -1;
         }
     }
+    if (s_b_decodes) {
+        /* Same format as the last track: the bring-up above took no time, so
+         * B had none to pre-buffer and the first feeds found an empty ring
+         * (und+1 after a quick skip). Wait for it, 150 ms at most. */
+        int i;
+
+        for (i = 0; i < 150 &&
+                 (uint32_t)(CTRL[IPC_SH_WR] - CTRL[IPC_SH_RD]) / 8u < 4096u; i++)
+            dac_delay_ms(1);
+    }
     audio_output_start(0);              /* serializer on (XFER) */
     rknano_i2s_attach(shared_pull, 0);  /* AP ISR drains the ring */
     rknano_i2s_kick();
