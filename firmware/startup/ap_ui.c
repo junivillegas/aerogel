@@ -2926,7 +2926,10 @@ void ap_ui_loop(void)
         log_printf("sd: reinit %u err %d %s", s_sd_reinits, sd_last_err,
                    sd_sectors() ? "ok" : "lost");
     }
+    /* Not while a track plays: a failing card init blocks this loop for
+     * seconds, which starves the audio (music from the other volume cut out). */
     if (s_sd_in == 1 && sd_sectors() == 0u && s_sd_tries < SD_RETRIES &&
+            player_get_state() != PLAYER_PLAYING &&
             (unsigned)(now - s_sd_retry_ms) >= SD_RETRY_MS) {
             s_sd_tries++;
             s_sd_retry_ms = now;
