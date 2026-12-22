@@ -53,6 +53,7 @@
 #include "startup/apx.h"
 #include "apx/x_pl.h"
 #include "apx/x_clock.h"
+#include "apx/x_isd.h"
 #include "ui/screens/vol_osd_ap30.h"
 #endif
 #include "player.h"
@@ -1223,6 +1224,34 @@ static void home_stack_sync(void);
 /* Active package: the `theme=` id in rechord.cfg (empty = Mono). On the AP30
  * a theme only recolors: the build has no skin interpreter, a package that
  * asks for one is rejected, and the big-row home stays (home_stack_sync). */
+#if AP_ISD_PROBE >= 3
+/* First run with a card: copy Aerogel's files to the still plain internal
+ * volume, which then mounts as "/Internal" (isd_mount). The copy lives in
+ * aerogel.apx, so it waits for the card's apx. A failed copy leaves the
+ * volume as it was and is tried again at the next start. */
+static void isd_install(void)
+{
+    int r;
+
+    if (!apx_ok() || !s_isd_mbr || fs_target_name(0)[0] != 'P')
+        return;
+    screen("Internal storage");
+    line(1, "Copying Aerogel's files...");
+    line(2, "About a minute, once.");
+    display_flush_rows(0, DISPLAY_H - 1);
+    (void)fs_target_set_writer(0, isd_write);
+    r = x_isd_install("/SD/.rechord", "/Player/.rechord");
+    log_printf("isd: install %d", r);
+    r = isd_mount();                    /* drops the writer unless adopted */
+    log_printf("isd: mount %d %s", r, fs_target_name(0));
+    if (fs_target_name(0)[0] == 'I')
+        (void)rechord_files_init();     /* the log file, not copied */
+    ui_invalidate_all();
+}
+#else
+#define isd_install() ((void)0)
+#endif
+
 static void theme_saved_apply(void)
 {
     const char *theme_id = settings_screen_get()->theme;
@@ -1308,6 +1337,7 @@ static void usb_session(void)
 #ifdef BOARD_AP30
     /* The PC just copied a matching aerogel.apx: the saved theme could not
      * be read at boot (its reader lives there), so apply it now. */
+    isd_install();
     if (!was_apx && apx_ok()) {
         theme_saved_apply();
         home_stack_sync();
@@ -2725,6 +2755,7 @@ void ap_ui_loop(void)
     settings_screen_theme_options_init();
 #ifdef BOARD_AP30
     (void)apx_load();        /* the package reader runs from aerogel.apx */
+    isd_install();
 #endif
     theme_saved_apply();
     crash_boot(RC_BUILD);    /* report a fault from the last session */
