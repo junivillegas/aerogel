@@ -25,6 +25,7 @@
 #endif
 #if AP_MEM_OVERLAY
 #include "startup/overlay_demo.h"
+#include "services/log.h"
 #endif
 void ap_ui_loop(void);   /* ap_ui.c */
 
@@ -81,6 +82,9 @@ uint32_t Main(void)
     /* Code overlay execution result. */
     overlay_rc = ap_overlay_demo_run();
     ap_boot_step(3, "Overlay", overlay_rc == 0 ? "OK" : "FAIL", 66);
+#ifdef BOARD_AP30
+    log_printf("overlay: 0x03088000 x20 rc %d", overlay_rc);
+#endif
 #endif
 
     /* BRNOMT-68 phase 1: start Core B with our heartbeat image. Failure is

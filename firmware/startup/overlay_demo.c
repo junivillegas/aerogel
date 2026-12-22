@@ -11,7 +11,15 @@
 
 #include <stdint.h>
 
+#ifdef BOARD_AP30
+/* AP30: the 96 KiB above the code window (probed: RAM of its own, untouched
+ * in use). The flashed image must still end below it; this is a runtime copy. */
+#define OVERLAY_BASE 0x03088000u
+#define OVERLAY_RUNS 20u
+#else
 #define OVERLAY_BASE 0x0304AE64u
+#define OVERLAY_RUNS 1u
+#endif
 #define OVERLAY_MAGIC 0xC0DE1234u
 
 extern const uint8_t _binary_overlay_demo_bin_start[];
@@ -23,13 +31,19 @@ int ap_overlay_demo_run(void)
     unsigned n = (unsigned)(_binary_overlay_demo_bin_end - src);
     volatile uint8_t *dst = (volatile uint8_t *)OVERLAY_BASE;
     uint32_t (*fn)(void) = (uint32_t (*)(void))(OVERLAY_BASE | 1u);
-    unsigned i;
+    unsigned i, run;
 
-    for (i = 0; i < n; ++i)
-        dst[i] = src[i];
-
-    __asm__ volatile("dsb; isb" ::: "memory");
-    return fn() == OVERLAY_MAGIC ? 0 : 1;
+    /* Load, run, wipe: every pass must work, not only the first. */
+    for (run = 0; run < OVERLAY_RUNS; ++run) {
+        for (i = 0; i < n; ++i)
+            dst[i] = src[i];
+        __asm__ volatile("dsb; isb" ::: "memory");
+        if (fn() != OVERLAY_MAGIC)
+            return 1;
+        for (i = 0; i < n; ++i)
+            dst[i] = 0;
+    }
+    return 0;
 }
 
 #endif
