@@ -64,10 +64,12 @@ AP_DEBUG_TOOLS ?= 0
 # probe image is built with AP_MEM_PROBE=1 in a separate CFW_BUILD_DIR.
 AP_MEM_PROBE ?= 0
 
-# AP30: read-only bring-up test of the internal SD NAND (EMMC host) at boot:
-# size, user-volume MBR and FAT boot sector go to the log and the System
-# screen. Nothing is written to it. Off by default.
-AP_ISD_PROBE ?= 0
+# AP30: the internal SD NAND's user volume (EMMC host). 3 (the AP30 default)
+# mounts it read/write as "/Internal" when it holds .rechord/aerogel.apx, so
+# the player works with no SD card, indexes its music and shows it over USB
+# storage. 1 = boot probe only, to the log; 2 = USB storage only; 0 = off.
+# Writes are confined to the user volume (emmc_rknanoc.c isd_write).
+AP_ISD_PROBE ?= $(if $(filter ap30,$(BOARD)),3,0)
 
 # Runtime code overlay in the free 0x0304AE64 loader-data window. Off by
 # default; the overlay image is built with AP_MEM_OVERLAY=1 separately.
@@ -75,9 +77,9 @@ AP_MEM_OVERLAY ?= 0
 
 # AP30: load the Core B decoder image from /.rechord/bbcore.bin when the core
 # is started, in place of the copy linked into the flashed image (about
-# 75 KB of FW_CODE). Off by default. No audio without the file, as there is
+# 75 KB of FW_CODE). On for the AP30. No audio without the file, as there is
 # no Library without aerogel.apx; build.sh writes the file and its CRC.
-AP_BCORE_SD ?= 0
+AP_BCORE_SD ?= $(if $(filter ap30,$(BOARD)),1,0)
 
 # CDC console overlay loaded from /.rechord/cdc.bin and executed at
 # 0x0304AE64. Off by default; the CDC image is built separately.
