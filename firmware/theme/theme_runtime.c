@@ -262,8 +262,11 @@ int theme_pkg_apply(const char *root, const char *id)
         return -1;
     /* Assets are part of the package: a declared-but-unreadable bitmap
      * rejects the whole theme instead of leaving a half-themed home. */
+#ifndef BOARD_AP30   /* no skin engine there: nothing draws an asset, and
+                      * skipping the load drops its 1.3 KB cache */
     if (theme_assets_load(root, id, &layout) != 0)
         return -1;
+#endif
     /* The declarative skin is also package data; no theme code exists. */
     if (layout.home == THEME_HOME_SKIN) {
         if (theme_skin_load(root, id, layout.skin) != 0)
