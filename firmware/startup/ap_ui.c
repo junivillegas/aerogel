@@ -1246,7 +1246,9 @@ static void usb_session(void)
         { isd_read, NULL, s_isd_mbr, s_isd_n - s_isd_mbr },   /* write-protected */
 #endif
     };
-#define USB_LUNS (s_isd_mbr ? 2 : 1)
+/* No card: the internal volume is the only unit. */
+#define USB_LUNS ((sd_sectors() != 0) + (s_isd_mbr != 0))
+#define USB_LUN0 (luns + (sd_sectors() == 0))
 #else
     const usb_lun_t luns[1] = {
         { sd_read, sd_write, 0, sd_sectors() },
@@ -1280,7 +1282,10 @@ static void usb_session(void)
     s_usb_rd = &rd;              /* live Activity row (usb_power_step) */
     s_usb_wr = &wr;
     s_pump_block = 1;            /* the PC owns the card now */
-    r = usb_msc_run(luns, USB_LUNS, usb_power_step, &rd, &wr);
+#ifndef USB_LUN0
+#define USB_LUN0 luns
+#endif
+    r = usb_msc_run(USB_LUN0, USB_LUNS, usb_power_step, &rd, &wr);
     s_pump_block = 0;
     s_usb_rd = s_usb_wr = 0;
 #ifdef BOARD_AP30
@@ -2005,7 +2010,11 @@ static void usb_console_run(void)
 static void usb_storage_run(void)
 {
 #ifdef BOARD_AP30
+#if AP_ISD_PROBE
+    if (!sd_sectors() && !s_isd_mbr) {
+#else
     if (!sd_sectors()) {      /* AP30: the card is the storage */
+#endif
         screen("USB storage");
         line(1, "insert an SD card");
 #else
