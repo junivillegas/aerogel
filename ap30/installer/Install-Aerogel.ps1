@@ -513,6 +513,12 @@ function Invoke-Internal {
     $vol = $vols[0]
     $drive = "$($vol.DriveLetter):"
     Say ("Internal storage: {0}  {1}  {2:N0} MB  {3}" -f $drive, $vol.FileSystem, ($vol.Size / 1MB), $vol.FileSystemLabel)
+    # A small USB stick fits the size rule too: the player names itself over USB.
+    $disk = Get-Partition -DriveLetter $vol.DriveLetter -ErrorAction SilentlyContinue | Get-Disk -ErrorAction SilentlyContinue
+    if ("$($disk.FriendlyName)" -notmatch 'ReChord|ECHO MINI|Aerogel|AP30') {
+        Warn ("$drive calls itself '{0}', not the player. Is the player on 'USB storage'?" -f $disk.FriendlyName)
+        if (-not (Confirm-Action "Use $drive anyway?")) { return }
+    }
     if ($vol.AllocationUnitSize -lt $INTERNAL_CLUSTER) {
         $n = @(Get-ChildItem -LiteralPath "$drive\" -Recurse -File -Force -ErrorAction SilentlyContinue |
                Where-Object { $_.FullName -notlike '*\System Volume Information\*' }).Count

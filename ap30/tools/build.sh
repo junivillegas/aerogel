@@ -59,7 +59,8 @@ stamp "$OUT/sort.ovl" 0x54524F53 fsort_expect_crc
 
 # AP_BCORE_SD=1: the Core B decoder image goes to the card as bbcore.bin; its
 # length and CRC go into the main image (drivers/core_b.c).
-if arm-none-eabi-nm "$OUT/rechord_ap.elf" | grep -q ' bcore_expect_crc$'; then
+# No grep -q: it exits at the match, nm dies of SIGPIPE and pipefail fails the test.
+if arm-none-eabi-nm "$OUT/rechord_ap.elf" | grep ' bcore_expect_crc$' >/dev/null; then
     cp "$OUT/bbcore/bb_core.bin" "$OUT/bbcore.bin"
     "$PY" - "$OUT/bbcore.bin" "$OUT/aerogel_ap30.bin" \
         $(arm-none-eabi-nm "$OUT/rechord_ap.elf" | awk '$3 == "bcore_expect_len" || $3 == "bcore_expect_crc" {print $3 "=" $1}') <<'PYEOF'
