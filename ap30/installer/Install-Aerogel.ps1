@@ -97,7 +97,13 @@ function Get-Sha([byte[]]$b, [int]$off = 0, [int]$len = -1) {
     try { return ([BitConverter]::ToString($h.ComputeHash($b, $off, $len)) -replace '-', '') }
     finally { $h.Dispose() }
 }
-function Get-FileSha($p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash }
+# Not Get-FileHash: Windows PowerShell started from a PowerShell 7 terminal cannot find it.
+function Get-FileSha($p) {
+    $s = [IO.File]::OpenRead((Resolve-Path -LiteralPath $p).ProviderPath)
+    $h = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($h.ComputeHash($s)) -replace '-', '') }
+    finally { $h.Dispose(); $s.Dispose() }
+}
 function U32([byte[]]$b, [int]$o) { [BitConverter]::ToUInt32($b, $o) }
 function Slice([byte[]]$b, [int]$o, [int]$n) { $r = New-Object byte[] $n; [Array]::Copy($b, $o, $r, 0, $n); return $r }
 
