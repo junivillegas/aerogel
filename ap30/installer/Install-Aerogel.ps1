@@ -609,7 +609,7 @@ function Show-Menu {
         Write-Host "  4. Back up the player's firmware only"
         Write-Host "  5. Check what is installed"
         Write-Host "  6. Restore stock firmware (full rewrite, last resort)"
-        Write-Host "  7. Set up the internal storage (use Aerogel without an SD card)"
+        Write-Host "  7. Copy Aerogel's files to the internal storage again (no SD card)"
         Write-Host "  Q. Quit"
         $c = Read-Host "Choose"
         try {
