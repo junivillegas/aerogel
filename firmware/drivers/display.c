@@ -119,7 +119,9 @@ static void border_fill(uint16_t c)
 
 void display_init(void)
 {
+#ifndef BOARD_AP30
     backlight_on();
+#endif
     panel_io_init();
     panel_init_sequence();
 #ifdef BOARD_AP30
@@ -131,6 +133,11 @@ void display_init(void)
     /* Observed draw_init contract: panel_init + clear screen + flush. */
     display_clear(0x0000);
     display_flush_rows(0, DISPLAY_H - 1);
+#ifdef BOARD_AP30
+    /* Light only after the first black frame: lit earlier, the panel showed
+     * its uninitialised memory for a refresh or two (noise at power-on). */
+    backlight_on();
+#endif
 }
 
 void display_set_brightness(int level)

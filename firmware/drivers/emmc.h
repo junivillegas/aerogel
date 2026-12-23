@@ -34,6 +34,7 @@ int isd_read(uint32_t lba, uint32_t count, void *buf);
 /* Writes: refused until isd_allow_writes(first user-volume sector) accepts. */
 int isd_allow_writes(uint32_t first);
 int isd_write(uint32_t lba, uint32_t count, const void *buf);
+int isd_panic_write(uint32_t lba, uint32_t count, const void *buf);
 #endif
 #endif
 uint32_t emmc_fw_sectors(void);

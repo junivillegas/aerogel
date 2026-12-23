@@ -100,7 +100,9 @@ MEMORY
     /* RAM_HI: 96 KiB above the code window, probed free at run time on an
        AP30 (v1.8.3). The stock loader runs from here during boot, so nothing
        is loaded or zeroed here: only data first written after boot. */
-    RAM_HI  (rw)  : ORIGIN = 0x03088000, LENGTH = 0x00018000   /* to 0x030A0000 */
+    /* The last 16 bytes stay out: the stock firmware is reported to keep its
+       reboot flag at 0x0309FFF0 (review of PR 52). */
+    RAM_HI  (rw)  : ORIGIN = 0x03088000, LENGTH = 0x00017FF0   /* to 0x0309FFF0 */
 
     /* FW_EXT: 47 KiB of AP RAM runs aerogel.apx, code loaded from the
        SD card at mount (startup/apx.c). Not part of the flashed image.

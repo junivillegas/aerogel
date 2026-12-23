@@ -766,6 +766,21 @@ int isd_write(uint32_t lba, uint32_t count, const void *buf)
     clk_gate(0x6C, 0);
     return ret;
 }
+
+/* Fault path for a crash record that lives on the internal volume: the same
+ * controller recovery as emmc_panic_write(), then the floor-checked write. */
+int isd_panic_write(uint32_t lba, uint32_t count, const void *buf)
+{
+    select_mmc(0);
+    clk_gate(0x19, 1);
+    clk_gate(0x6C, 1);
+    MMC[CTRL] = 3u;
+    (void)wait_clear(CTRL, 3u, 5000);
+    MMC[RINTSTS] = 0xFFFFFFFFu;
+    (void)update_clock();
+    (void)send_cmd(12, 0, F_RESP | F_CRC | F_STOP, 1);
+    return isd_write(lba, count, buf);
+}
 #endif
 #endif
 
